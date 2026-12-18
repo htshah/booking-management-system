@@ -51,5 +51,20 @@ services:
     depends_on:
       - backend
 
+  # Load testing only: never started by `docker compose up`.
+  # Run it with `make loadtest` (see loadtest/README.md).
+  k6:
+    image: grafana/k6:latest
+    profiles: ["loadtest"]
+    working_dir: /loadtest
+    volumes:
+      - ./loadtest:/loadtest
+    environment:
+      BASE_URL: ${LOADTEST_BASE_URL:-http://backend:${BACKEND_PORT:-8000}}
+      K6_WEB_DASHBOARD: "true"
+    # Lets the container reach services on the host via host.docker.internal.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   db_data:
