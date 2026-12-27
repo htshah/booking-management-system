@@ -72,10 +72,15 @@ jobs:
             # Clone the repo if it isn't already there, otherwise leave it for the deploy workflow.
             PROJECT_PATH="${PROJECT_PATH:-$HOME/booking-management-system}"
             if [ ! -d "$PROJECT_PATH/.git" ]; then
-              git clone "$REPO_URL" "$PROJECT_PATH"
+              git clone --progress "$REPO_URL" "$PROJECT_PATH"
             else
               echo "$PROJECT_PATH already exists, skipping clone"
             fi
+
+            echo "--- verifying clone ---"
+            git -C "$PROJECT_PATH" status
+            git -C "$PROJECT_PATH" log -1 --oneline
+            ls -la "$PROJECT_PATH"
         env:
           REPO_URL: ${{ inputs.repo_url }}
           PROJECT_PATH: ${{ secrets.EC2_PROJECT_PATH }}
