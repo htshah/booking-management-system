@@ -30,7 +30,8 @@ jobs:
             # Install git, curl and Docker Engine via the distro's package manager.
             if command -v dnf >/dev/null 2>&1; then
               sudo dnf update -y
-              sudo dnf install -y git curl docker
+              # --allowerasing lets dnf swap the preinstalled curl-minimal for curl on AL2023.
+              sudo dnf install -y --allowerasing git curl docker
             elif command -v apt-get >/dev/null 2>&1; then
               sudo apt-get update
               sudo apt-get install -y git curl docker.io
