@@ -2,7 +2,11 @@
 
 The `.github/workflows/deploy.yml` workflow is **manual**: trigger it from the
 **Actions** tab → "Deploy to AWS EC2" → **Run workflow**. It SSHes into an EC2
-box, pulls the latest `master`, and runs `docker compose up --build -d`.
+box, pulls the latest `master`, and runs
+`docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d`.
+The `docker-compose.prod.yml` override builds the frontend's `prod` Docker
+target (a static `vite build` served by nginx) instead of the Vite dev server
+used locally.
 
 This repo has no Terraform/CloudFormation, so the EC2 instance and its one-time
 setup need to be done by hand first.
@@ -14,7 +18,7 @@ setup need to be done by hand first.
    running).
 2. Security group inbound rules:
    - `22` (SSH) from your IP (or GitHub Actions' IP range if you lock it down)
-   - `5173` (frontend) from `0.0.0.0/0`
+   - `80` (frontend, served by nginx) from `0.0.0.0/0`
    - `8000` (backend) from `0.0.0.0/0` — or skip this and have the frontend
      call the backend over a reverse proxy/same host instead of exposing it
      publicly
@@ -38,12 +42,19 @@ curl -SL https://github.com/docker/compose/releases/latest/download/docker-compo
 chmod +x $DOCKER_CONFIG/cli-plugins/docker-compose
 ```
 
-Clone the repo once, and seed the database once:
+Clone the repo once, add a `.env` with the production overrides, and seed the
+database once:
 
 ```bash
 git clone https://github.com/<your-org-or-user>/booking-management-system.git
 cd booking-management-system
-docker compose up --build -d
+cat > .env <<'EOF'
+FRONTEND_PORT=80
+CORS_ORIGINS=http://<your-host>
+VITE_API_BASE_URL=http://<your-host>:8000
+ALLOWED_HOSTS=<your-host>  # only needed if <your-host> is a hostname, not an IP
+EOF
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
 docker compose exec backend uv run python -m app.seed
 ```
 
@@ -69,10 +80,14 @@ latest `master` on the box and rebuilds/restarts the containers in place.
 
 ## Notes / limitations
 
-- This deploys exactly what `docker-compose.yml` runs locally: Postgres,
-  FastAPI with `--reload`, and the Vite dev server. That's fine for an
-  educational project, but it is **not** a production-grade setup (no HTTPS,
-  no process supervision beyond Docker's restart policy, dev servers instead
-  of built/optimized assets, Postgres data lives only on the instance's disk).
+- `docker-compose.prod.yml` only changes the frontend (static build served by
+  nginx instead of the Vite dev server). The backend still runs FastAPI with
+  `--reload`, and Postgres data still lives only on the instance's disk — fine
+  for an educational project, but not a fully production-grade setup (no
+  HTTPS, no process supervision beyond Docker's restart policy).
+- `VITE_API_BASE_URL` is baked into the frontend's static build at build time
+  (Vite env vars aren't runtime-configurable once built), so changing it
+  requires a rebuild — which `docker compose up --build` already does on
+  every deploy.
 - The seed step is intentionally **not** part of the workflow so re-running
   the deploy doesn't duplicate sample data; only run `app.seed` once.

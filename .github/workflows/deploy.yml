@@ -21,7 +21,7 @@ jobs:
             cd "$PROJECT_PATH"
             git fetch origin master
             git reset --hard origin/master
-            docker compose up --build -d
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
             docker image prune -f
         env:
           PROJECT_PATH: ${{ secrets.EC2_PROJECT_PATH }}

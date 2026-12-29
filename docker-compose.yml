@@ -36,12 +36,15 @@ services:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: dev
     container_name: rally_courts_frontend
     restart: unless-stopped
     environment:
       HOST: ${FRONTEND_HOST:-0.0.0.0}
       PORT: ${FRONTEND_PORT:-5173}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:${BACKEND_PORT:-8000}}
     ports:
       - "${FRONTEND_PORT:-5173}:${FRONTEND_PORT:-5173}"
