@@ -1,0 +1,35 @@
+name: Migrate / Seed Database
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed_count:
+        description: "Number of random courts to seed"
+        required: true
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate seed_count
+        run: |
+          if ! [[ "${{ inputs.seed_count }}" =~ ^[0-9]+$ ]]; then
+            echo "seed_count must be a positive integer, got: '${{ inputs.seed_count }}'" >&2
+            exit 1
+          fi
+
+      - name: Run migration/seed over SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: ${{ secrets.EC2_SSH_PORT || 22 }}
+          envs: SEED_COUNT,PROJECT_PATH
+          script: |
+            set -euo pipefail
+            cd "${PROJECT_PATH}"
+            docker compose exec -T backend uv run python -m app.seed "${SEED_COUNT}"
+        env:
+          SEED_COUNT: ${{ inputs.seed_count }}
+          PROJECT_PATH: ${{ secrets.EC2_PROJECT_PATH }}

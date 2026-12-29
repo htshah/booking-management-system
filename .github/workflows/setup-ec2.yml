@@ -56,15 +56,16 @@ jobs:
               sudo chmod +x /usr/libexec/docker/cli-plugins/docker-compose
             fi
 
-            # Install the Docker Buildx CLI plugin if it's missing.
-            if ! docker buildx version >/dev/null 2>&1; then
-              ARCH=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-              mkdir -p ~/.docker/cli-plugins
-              BUILDX_URL=$(curl -s https://api.github.com/repos/docker/buildx/releases/latest \
-                | grep "browser_download_url.*linux-${ARCH}\"" | cut -d '"' -f 4)
-              curl -L "$BUILDX_URL" -o ~/.docker/cli-plugins/docker-buildx
-              chmod +x ~/.docker/cli-plugins/docker-buildx
-            fi
+            # Always install the latest Docker Buildx CLI plugin into the user's plugin dir,
+            # which takes precedence over the (often older) one bundled with the docker package.
+            # `docker compose build` needs buildx >= 0.17.0, so merely checking "does buildx
+            # exist" isn't enough -- the distro's bundled version can still be too old.
+            ARCH=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+            mkdir -p ~/.docker/cli-plugins
+            BUILDX_URL=$(curl -s https://api.github.com/repos/docker/buildx/releases/latest \
+              | grep "browser_download_url.*linux-${ARCH}\"" | cut -d '"' -f 4)
+            curl -L "$BUILDX_URL" -o ~/.docker/cli-plugins/docker-buildx
+            chmod +x ~/.docker/cli-plugins/docker-buildx
 
             docker compose version
             docker buildx version

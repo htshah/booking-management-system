@@ -14,10 +14,14 @@ jobs:
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
           port: ${{ secrets.EC2_SSH_PORT || 22 }}
+          envs: PROJECT_PATH
           script: |
             set -euo pipefail
-            cd ${{ secrets.EC2_PROJECT_PATH }}
+            PROJECT_PATH="${PROJECT_PATH:-$HOME/booking-management-system}"
+            cd "$PROJECT_PATH"
             git fetch origin master
             git reset --hard origin/master
             docker compose up --build -d
             docker image prune -f
+        env:
+          PROJECT_PATH: ${{ secrets.EC2_PROJECT_PATH }}
